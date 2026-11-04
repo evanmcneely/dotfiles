@@ -4,7 +4,16 @@ return {
     "mrjones2014/smart-splits.nvim",
     lazy = false,
     config = function()
-      require("smart-splits").setup {}
+      -- smart-splits has no Rex backend, so at nvim's edge hand focus to the neighbouring Rex pane
+      local in_rex = vim.env.TERM_PROGRAM == "rex" and vim.env.REX_SESSION ~= nil
+      require("smart-splits").setup {
+        at_edge = in_rex and function(ctx)
+          vim.system {
+            "rex", "api", "call", "-s", vim.env.REX_SESSION,
+            "session.focus_direction", vim.json.encode { direction = ctx.direction },
+          }
+        end or "wrap",
+      }
 
       vim.keymap.set("n", "<C-h>", require("smart-splits").move_cursor_left)
       vim.keymap.set("n", "<C-j>", require("smart-splits").move_cursor_down)

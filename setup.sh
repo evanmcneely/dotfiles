@@ -6,7 +6,7 @@ DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BREWFILE="${DOTFILES_DIR}/BrewFile"
 BACKUP_DIR="${HOME}/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 
-STOW_PACKAGES="${STOW_PACKAGES:-wezterm ghostty zsh nvim bat git bin}"
+STOW_PACKAGES="${STOW_PACKAGES:-wezterm ghostty rex zsh nvim bat git bin}"
 RUN_MACOS_DEFAULTS="${RUN_MACOS_DEFAULTS:-1}"
 
 info() {
