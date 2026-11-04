@@ -10,5 +10,9 @@
   },
   "plugins": [
     "opencode-with-claude@1.11.2"
-  ]
+  ],
+  "experimental": {
+    "schedules": true,
+    "subagent_depth": 2
+  }
 }
