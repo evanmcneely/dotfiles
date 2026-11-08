@@ -20,8 +20,6 @@ leader("o", "client.tab.goto", { index = 2 })
 leader("e", "client.tab.goto", { index = 3 })
 leader("u", "client.tab.goto", { index = 4 })
 leader("i", "client.tab.goto", { index = 5 })
--- List all current sessions
-leader("s", "session.switch")
 -- Close the current pane
 leader("x", "pane.close")
 -- Close the current tab

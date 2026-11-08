@@ -2,4 +2,5 @@
 -- not part of this file. Run `rex config reload` after editing.
 
 require("keys")
+require("sessions")
 require("navigation")
