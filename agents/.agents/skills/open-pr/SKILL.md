@@ -1,6 +1,6 @@
 ---
 name: open-pr
-description: Use when writing a PR body or opening a PR.
+description: Use when drafting, opening, or updating a PR description.
 ---
 
 Use this template for writing the PR body:
@@ -11,7 +11,7 @@ Related: [<relevant PR or reference title>](<reference URL>)
 
 ## Summary
 
-<diagram, diff-sketch, or tree>
+<brief behavioral summary; diagram, diff-sketch, or tree when useful>
 
 ## Evidence
 
@@ -37,7 +37,8 @@ Skip all preambles and keep prose brief.
 
 ### Summary
 
-Pick the smallest view that makes the key point clear.
+Pick the smallest view that makes the key point clear. A short paragraph or a few
+bullets is enough when a visual would only add noise.
 
 - Show logic or an algorithm as pseudocode:
 
@@ -156,11 +157,9 @@ You may use one of these, you may use several, it is unlikely you will use all o
 
 ### Evidence
 
-Concrete evidence that the change works. Show a before and after.
+Concrete evidence that the change works: relevant observed behavior. Show a before and after.
 
-Screenshots are S-tier - when the environment is set up for it and the change is visual.
-
-Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
+Attach useful captured screenshots/recordings.
 
 ### Merge Danger
 
