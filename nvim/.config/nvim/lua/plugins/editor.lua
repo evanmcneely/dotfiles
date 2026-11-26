@@ -5,14 +5,18 @@ return {
     lazy = false,
     config = function()
       -- smart-splits has no Rex backend, so at nvim's edge hand focus to the neighbouring Rex pane
-      local in_rex = vim.env.TERM_PROGRAM == "rex" and vim.env.REX_SESSION ~= nil
+      -- Newer Rex panes identify themselves with REX_BLOCK instead of REX_SESSION.
+      local in_rex = vim.env.TERM_PROGRAM == "rex" and (vim.env.REX_BLOCK or vim.env.REX_SESSION)
       require("smart-splits").setup {
-        at_edge = in_rex and function(ctx)
-          vim.system {
-            "rex", "api", "call", "-s", vim.env.REX_SESSION,
-            "session.focus_direction", vim.json.encode { direction = ctx.direction },
-          }
-        end or "wrap",
+        move = {
+          at_edge = in_rex and function(ctx)
+            local command = { "rex", "focus", ctx.direction }
+            if vim.env.REX_SESSION then
+              vim.list_extend(command, { "-s", vim.env.REX_SESSION })
+            end
+            vim.system(command)
+          end or "wrap",
+        },
       }
 
       vim.keymap.set("n", "<C-h>", require("smart-splits").move_cursor_left)
@@ -24,6 +28,7 @@ return {
 
   {
     "eero-lehtinen/oklch-color-picker.nvim",
+    enabled = false,
     event = "VeryLazy",
     version = "*",
     keys = {
@@ -72,6 +77,11 @@ return {
         view_options = {
           show_hidden = true,
         },
+        -- Leave CTRL-h/l to smart-splits instead of opening a split and refreshing
+        keymaps = {
+          ["<C-h>"] = false,
+          ["<C-l>"] = false,
+        },
         float = {
           padding = 5,
         },
@@ -103,24 +113,6 @@ return {
         mode = { "n", "v" },
         desc = "Search and Replace",
       },
-    },
-  },
-
-  -- Flash enhances the built-in search functionality by showing labels
-  -- at the end of each match, letting you quickly jump to a specific
-  -- location.
-  {
-    "folke/flash.nvim",
-    enabled = false,
-    event = "VeryLazy",
-    vscode = true,
-    opts = {},
-    -- stylua: ignore
-    keys = {
-      { "s", mode = { "n", "x", "o" }, function() require("flash").jump() end, desc = "Flash" },
-      { "S", mode = { "n", "o", "x" }, function() require("flash").treesitter() end, desc = "Flash Treesitter" },
-      { "r", mode = "o", function() require("flash").remote() end, desc = "Remote Flash" },
-      { "R", mode = { "o", "x" }, function() require("flash").treesitter_search() end, desc = "Treesitter Search" },
     },
   },
 
@@ -187,7 +179,7 @@ return {
   -- better diagnostics list and others
   {
     "folke/trouble.nvim",
-    enabled = true, -- see if I really need/want this
+    enabled = false, -- see if I really need/want this
     cmd = { "Trouble" },
     opts = {
       modes = {
@@ -229,17 +221,6 @@ return {
         end,
         desc = "Next Trouble/Quickfix Item",
       },
-    },
-  },
-
-  -- navigate undo/redo history
-  {
-    "mbbill/undotree",
-    enabled = false,
-    cmd = "UndotreeToggle",
-    keys = {
-      { "<leader>cu", vim.cmd.UndotreeToggle, desc = "Toggle Undotree" },
-      { "<leader>cf", vim.cmd.UndotreeFocus, desc = "Focus Undotree" },
     },
   },
 
@@ -289,15 +270,10 @@ return {
       return {
         { "<leader>H", function() harpoon:list():append() end, desc = "Add file to Harpoon" },
         { "<leader>h", function() harpoon.ui:toggle_quick_menu(harpoon:list()) end, desc = "File menu" },
-        { "<leader>+", function() harpoon:list():select(1) end, desc = "File 1" },
         { "<leader>1", function() harpoon:list():select(1) end, desc = "File 1" },
-        { "<leader>[", function() harpoon:list():select(2)  end, desc = "File 2" },
         { "<leader>2", function() harpoon:list():select(2)  end, desc = "File 2" },
-        { "<leader>{", function() harpoon:list():select(3)  end, desc = "File 3" },
         { "<leader>3", function() harpoon:list():select(3)  end, desc = "File 3" },
-        { "<leader>(", function() harpoon:list():select(4)  end, desc = "File 4" },
         { "<leader>4", function() harpoon:list():select(4)  end, desc = "File 4" },
-        { "<leader>&", function() harpoon:list():select(5)  end, desc = "File 5" },
         { "<leader>5", function() harpoon:list():select(5)  end, desc = "File 5" },
       }
     end,
@@ -316,6 +292,7 @@ return {
   -- generate github links for the current file
   {
     "linrongbin16/gitlinker.nvim",
+    enabled = false,
     lazy = "BufReadPost",
     dependencies = { "nvim-lua/plenary.nvim" },
     config = function()
@@ -329,6 +306,7 @@ return {
 
   {
     "folke/todo-comments.nvim",
+    enabled = false,
     lazy = false,
     dependencies = { "nvim-lua/plenary.nvim" },
     opts = {
@@ -354,6 +332,7 @@ return {
 
   {
     "polarmutex/git-worktree.nvim",
+    enabled = false,
     lazy = false,
     version = "^2",
     dependencies = { "nvim-lua/plenary.nvim" },
@@ -376,6 +355,7 @@ return {
 
     {
       "m4xshen/hardtime.nvim",
+      enabled = false,
       lazy = false,
       dependencies = { "MunifTanjim/nui.nvim" },
     },

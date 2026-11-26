@@ -37,12 +37,13 @@ return {
   -- comments
   {
     "folke/ts-comments.nvim",
+    enabled = false,
     event = "VeryLazy",
     opts = {},
   },
 
   -- Manage libuv types with lazy. Plugin will never be loaded
-  { "Bilal2453/luvit-meta", lazy = true },
+  { "Bilal2453/luvit-meta", lazy = true, enabled = false },
 
   -- best auto pairirng of parentheses I've found
   {
@@ -56,44 +57,8 @@ return {
   },
 
   {
-    "evanmcneely/enlighten.nvim",
-    enabled = false,
-    dir = "~/dev/personal/enlighten.nvim",
-    event = "VeryLazy",
-    opts = {
-      ai = {
-        model = "claude-sonnet-4-6",
-        provider = "anthropic",
-        temperature = 0.2,
-      },
-      settings = {
-        chat = {
-          width = 110,
-        },
-        edit = {
-          showHelp = false,
-          showTitle = false,
-          border = "",
-          height = 3,
-        },
-      },
-    },
-    -- stylua: ignore
-    keys = {
-      { "\\e", function() require("enlighten").edit() end, desc = "Enlighten Edit", mode = { "n", "v" } },
-      { "\\g", function() require("enlighten").edit({ diff_mode = "off", auto_close = true }) end, desc = "Enlighten Edit (auto-accept)", mode = { "n", "v" } },
-      { "\\c", function() require("enlighten").chat() end, desc = "Enlighten Chat", mode = { "n", "v" } },
-      { "\\y", function() require("enlighten").keep() end, mode = { "n", "v" } },
-      { "\\Y", function() require("enlighten").keep_all() end,mode = { "n" } },
-      { "\\n", function() require("enlighten").discard() end, mode = { "n", "v" } },
-      { "\\N", function() require("enlighten").discard_all() end,mode = { "n" } },
-      { "\\l", function() require("enlighten").logger:show() end, desc = "Enlighten Logs" },
-      { "\\p", function() require("enlighten").picker:open() end },
-    },
-  },
-
-  {
     "echasnovski/mini.surround",
+    enabled = false,
     event = "VeryLazy",
     opts = {
       mappings = {
@@ -110,6 +75,7 @@ return {
 
   {
     "linux-cultist/venv-selector.nvim",
+    enabled = false,
     cmd = "VenvSelect",
     opts = {
       settings = {
@@ -122,33 +88,4 @@ return {
     ft = "python",
     keys = { { "<leader>cv", "<cmd>:VenvSelect<cr>", desc = "Select VirtualEnv", ft = "python" } },
   },
-
-  {
-    "supermaven-inc/supermaven-nvim",
-    event = "InsertEnter",
-    cmd = {
-      "SupermavenStart",
-      "SupermavenStop",
-      "SupermavenRestart",
-      "SupermavenToggle",
-      "SupermavenStatus",
-      "SupermavenUseFree",
-      "SupermavenUsePro",
-      "SupermavenLogout",
-      "SupermavenShowLog",
-      "SupermavenClearLog",
-    },
-    config = function()
-      require("supermaven-nvim").setup {}
-      -- Keep the same Tab handler regardless of which completion plugin loads first.
-      vim.keymap.set({ "i", "s" }, "<Tab>", tab, { expr = true, silent = true, desc = "Accept suggestion or jump snippet" })
-      -- Upstream logs status at trace level, hiding it with the default config.
-      vim.api.nvim_create_user_command("SupermavenStatus", function()
-        local running = require("supermaven-nvim.api").is_running()
-        vim.notify("Supermaven is " .. (running and "running" or "not running"), vim.log.levels.INFO)
-      end, {})
-    end,
-  },
-
-  {},
 }
