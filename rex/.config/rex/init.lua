@@ -4,3 +4,5 @@
 require("keys")
 require("sessions")
 require("navigation")
+require("ladybird")
+require("tkmp").setup({ key = "cmd+shift+m" })
