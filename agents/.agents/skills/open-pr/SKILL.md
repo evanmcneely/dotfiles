@@ -15,8 +15,9 @@ Related: [<relevant PR or reference title>](<reference URL>)
 
 ## Evidence
 
-- **Before:** <screenshot/output/failing test run>
-  **After:** <screenshot/output/passing test run>
+|Before|After|
+|---|---|
+|<screenshot/video>|<screenshot/video>|
 
 ## Merge Danger
 
@@ -171,3 +172,4 @@ The blast radius is the potential impact or scope of the changes introduced by t
 
 - assign the PR to the operator (authenticated user) unless asked otherwise
 - open the PR in draft mode unless asked otherwise
+- Ticket references should _only_ include the ticket ID, not description/title
