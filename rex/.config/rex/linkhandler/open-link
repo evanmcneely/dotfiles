@@ -1,0 +1,31 @@
+#!/bin/zsh
+# open-link URL [SESSION]: runs the open_link action from links.lua on the
+# Rex server. Put a host label or address in ~/.config/rex/link-server when
+# that server isn't this machine's home server.
+set -u
+url=$1
+session=${2:-}
+log=$HOME/Library/Logs/rexlink.log
+
+rex_bin=""
+for candidate in \
+  "$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex" \
+  "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex" \
+  /opt/homebrew/bin/rex /usr/local/bin/rex "$HOME/.local/bin/rex"; do
+  [[ -x $candidate ]] && { rex_bin=$candidate; break; }
+done
+[[ -n $rex_bin ]] || { print -r -- "rex CLI not found" >&2; exit 1; }
+
+args=()
+server_file=$HOME/.config/rex/link-server
+[[ -s $server_file ]] && args+=(-S "$(<$server_file)")
+
+action_args=("url=$url")
+[[ -n $session ]] && action_args+=("session=$session")
+
+if ! out=$("$rex_bin" "${args[@]}" do open_link "${action_args[@]}" 2>&1); then
+  print -r -- "$(date '+%F %T') $url [$session]: $out" >>"$log"
+  print -r -- "$out" >&2
+  exit 1
+fi
+print -r -- "$(date '+%F %T') $url [$session]: $out" >>"$log"

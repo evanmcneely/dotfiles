@@ -103,9 +103,10 @@ local function destination(args)
 	return choice
 end
 
-local function browser_layout(url)
+local function browser_layout(url, label)
 	return rex.layout.block({
 		flavor = "com.superlogical.terminal.shell",
+		label = label,
 		options = {
 			command = { binary, "--headless=terminal", "--device-pixel-ratio=1", url },
 			shell = "none",
@@ -173,3 +174,5 @@ rex.bind("cmd+l", function(ctx)
 	end
 	return true
 end)
+
+return { layout = browser_layout, to_url = to_url }
