@@ -1,10 +1,13 @@
 #!/bin/zsh
-# open-link URL [SESSION]: runs the open_link action from links.lua on the
-# Rex server. Put a host label or address in ~/.config/rex/link-server when
-# that server isn't this machine's home server.
+# open-link URL [SESSION [HOST]]: runs the open_link action from links.lua on
+# the Rex server. HOST is the Rex host label of a remote session. Without it,
+# put a host label or address in ~/.config/rex/link-server when that server
+# isn't this machine's home server.
 set -u
 url=$1
-session=${2:-}
+# Rex's AppleScript IDs are HOST-ID/session:…; the server knows only the rest.
+session=${${2:-}##*/}
+host=${3:-}
 log=$HOME/Library/Logs/rexlink.log
 
 rex_bin=""
@@ -18,14 +21,24 @@ done
 
 args=()
 server_file=$HOME/.config/rex/link-server
-[[ -s $server_file ]] && args+=(-S "$(<$server_file)")
+if [[ -n $host ]]; then
+  args+=(-S "$host")
+elif [[ -s $server_file ]]; then
+  args+=(-S "$(<$server_file)")
+fi
 
 action_args=("url=$url")
-[[ -n $session ]] && action_args+=("session=$session")
+do_args=()
+if [[ -n $session ]]; then
+  action_args+=("session=$session")
+  # Outside a Rex terminal, rex do is attached to no session, and the action
+  # can't view or change one it isn't attached to.
+  do_args+=(-s "$session")
+fi
 
-if ! out=$("$rex_bin" "${args[@]}" do open_link "${action_args[@]}" 2>&1); then
-  print -r -- "$(date '+%F %T') $url [$session]: $out" >>"$log"
+if ! out=$("$rex_bin" "${args[@]}" do "${do_args[@]}" open_link "${action_args[@]}" 2>&1); then
+  print -r -- "$(date '+%F %T') $url [$session${host:+ on $host}]: $out" >>"$log"
   print -r -- "$out" >&2
   exit 1
 fi
-print -r -- "$(date '+%F %T') $url [$session]: $out" >>"$log"
+print -r -- "$(date '+%F %T') $url [$session${host:+ on $host}]: $out" >>"$log"
