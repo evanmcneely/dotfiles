@@ -1,13 +1,15 @@
 #!/bin/zsh
-# open-link URL [SESSION [HOST]]: runs the open_link action from links.lua on
-# the Rex server. HOST is the Rex host label of a remote session. Without it,
-# put a host label or address in ~/.config/rex/link-server when that server
-# isn't this machine's home server.
+# open-link URL [SESSION [HOST [MODE]]]: runs the open_link action from
+# links.lua on the Rex server. HOST is the Rex host label of a remote session.
+# Without it, put a host label or address in ~/.config/rex/link-server when
+# that server isn't this machine's home server. MODE "split" opens the link in
+# a split instead of a popover.
 set -u
 url=$1
 # Rex's AppleScript IDs are HOST-ID/session:…; the server knows only the rest.
 session=${${2:-}##*/}
 host=${3:-}
+mode=${4:-}
 log=$HOME/Library/Logs/rexlink.log
 
 rex_bin=""
@@ -28,6 +30,7 @@ elif [[ -s $server_file ]]; then
 fi
 
 action_args=("url=$url")
+[[ $mode == split ]] && action_args+=("split=true")
 do_args=()
 if [[ -n $session ]]; then
   action_args+=("session=$session")
@@ -37,8 +40,8 @@ if [[ -n $session ]]; then
 fi
 
 if ! out=$("$rex_bin" "${args[@]}" do "${do_args[@]}" open_link "${action_args[@]}" 2>&1); then
-  print -r -- "$(date '+%F %T') $url [$session${host:+ on $host}]: $out" >>"$log"
+  print -r -- "$(date '+%F %T') $url [$session${host:+ on $host}${mode:+ $mode}]: $out" >>"$log"
   print -r -- "$out" >&2
   exit 1
 fi
-print -r -- "$(date '+%F %T') $url [$session${host:+ on $host}]: $out" >>"$log"
+print -r -- "$(date '+%F %T') $url [$session${host:+ on $host}${mode:+ $mode}]: $out" >>"$log"

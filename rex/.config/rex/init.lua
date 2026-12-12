@@ -4,6 +4,6 @@
 require("keys")
 require("sessions")
 require("navigation")
-require("ladybird")
+require("browser")
 require("tkmp").setup({ key = "cmd+shift+m" })
 require("links")

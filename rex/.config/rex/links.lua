@@ -4,19 +4,19 @@
 -- to the open_link action:
 --
 --   rexlink://open/ABS/PATH?line=42&col=7   code in nvim, .md in tkmp,
---                                           images/html/pdf in Ladybird
---   rexlink://web/https://example.com       Ladybird
+--                                           images/html/pdf in terminal-browser
+--   rexlink://web/https://example.com       terminal-browser
 --
 -- One nvim popover lives per session and is reused (its buffers and LSP stay
--- warm): later links open in it over its --listen socket. Ladybird and tkmp
+-- warm): later links open in it over its --listen socket. Browser and tkmp
 -- popovers are replaced by the next link of their kind. Quitting the program
--- closes its popover.
+-- closes its popover. With split = true (cmd+ctrl+click), the link opens in a
+-- new split right of the focused pane instead.
 --
--- Keys: cmd+shift+o hides or shows the last popover, cmd+shift+l opens the
--- link or path:line nearest the cursor, which also covers plain paths and
--- URLs that programs print. "Move Popover Into a Split" is in the palette.
+-- Keys: cmd+shift+o hides or shows the last popover. "Move Popover Into a
+-- Split" is in the palette.
 
-local ladybird = require("ladybird")
+local browser = require("browser")
 local tkmp = require("tkmp")
 
 local T = "com.superlogical.terminal"
@@ -91,7 +91,7 @@ local function parse(link)
 		if web:lower():match("^https?%%3a") then
 			web = decode(web)
 		end
-		return { kind = "web", url = ladybird.to_url(web) }
+		return { kind = "web", url = browser.to_url(web) }
 	end
 	if link:lower():match("^https?://") then
 		return { kind = "web", url = link }
@@ -228,6 +228,21 @@ local function open_layer(session_id, window_id, layout)
 	return res.layer_id
 end
 
+local function open_split(session_id, window_id, layout)
+	local res, err = rex.call("session.new_split", {
+		session_id = session_id,
+		window_id = window_id,
+		direction = "horizontal",
+		side = "after",
+		focus = true,
+		layout = layout,
+	})
+	if not res then
+		error(err, 0)
+	end
+	return res.block_ids[1]
+end
+
 local function show(session_id, layer_id)
 	rex.call("session.set_layer_state", { session_id = session_id, layer_id = layer_id, state = "normal", focus = true })
 end
@@ -250,11 +265,14 @@ local function nvim_remote(sock, args)
 	return ok and res and res.ok
 end
 
+local function jump_of(target)
+	return string.format("call cursor(%d,%d)", target.line or 1, target.col or 1)
+end
+
 local function open_nvim(session_id, window_id, target)
 	local v = view(session_id)
 	local sock = state_dir .. "/nvim-" .. session_id:gsub("[^%w%-]", "_") .. ".sock"
-	local line, col = target.line or 1, target.col or 1
-	local jump = string.format("call cursor(%d,%d)", line, col)
+	local jump = jump_of(target)
 	local existing = find_popover(v, LABEL.nvim)
 
 	if existing and nvim_remote(sock, { "--remote-expr", "1" }) then
@@ -278,8 +296,7 @@ local function open_nvim(session_id, window_id, target)
 	}))
 end
 
--- Ladybird and tkmp can't be pointed elsewhere once running, so a new link
--- replaces the popover.
+-- A new browser or tkmp link replaces the popover rather than reusing it.
 local function replace(session_id, window_id, label, layout)
 	local existing = find_popover(view(session_id), label)
 	if existing then
@@ -288,7 +305,29 @@ local function replace(session_id, window_id, label, layout)
 	return open_layer(session_id, window_id, layout)
 end
 
-local function open_link(link, requested_session)
+local function md_layout(target)
+	return terminal(LABEL.md, {
+		command = { tkmp.bin, target.path },
+		shell = "none",
+		cwd = target.path:match("^(.*)/"),
+	})
+end
+
+-- A split is a pane of its own, so it gets a fresh program every time.
+local function split_layout(target)
+	if target.kind == "nvim" then
+		return terminal(LABEL.nvim, {
+			command = { "nvim", "+" .. jump_of(target), "+normal! zz", target.path },
+			interactive = true,
+			cwd = project_root(target.path),
+		})
+	elseif target.kind == "md" then
+		return md_layout(target)
+	end
+	return browser.layout(target.url, LABEL.web)
+end
+
+local function open_link(link, requested_session, split)
 	local target, err = parse(link)
 	if not target then
 		error("open_link: " .. err, 0)
@@ -298,17 +337,17 @@ local function open_link(link, requested_session)
 		error("open_link: no Rex session to open in", 0)
 	end
 	local window_id = view(session_id).active_window_id
+	if split then
+		local block_id = open_split(session_id, window_id, split_layout(target))
+		return { session_id = session_id, block_id = block_id, kind = target.kind, split = true }
+	end
 	local layer_id
 	if target.kind == "nvim" then
 		layer_id = open_nvim(session_id, window_id, target)
 	elseif target.kind == "md" then
-		layer_id = replace(session_id, window_id, LABEL.md, terminal(LABEL.md, {
-			command = { tkmp.bin, target.path },
-			shell = "none",
-			cwd = target.path:match("^(.*)/"),
-		}))
+		layer_id = replace(session_id, window_id, LABEL.md, md_layout(target))
 	else
-		layer_id = replace(session_id, window_id, LABEL.web, ladybird.layout(target.url, LABEL.web))
+		layer_id = replace(session_id, window_id, LABEL.web, browser.layout(target.url, LABEL.web))
 	end
 	last_layer[session_id] = layer_id
 	last_session = session_id
@@ -318,9 +357,9 @@ end
 rex.action({
 	name = "open_link",
 	title = "Open Link in a Popover…",
-	description = "Open a rexlink://, file path, or URL in nvim, tkmp, or Ladybird floating over the window",
+	description = "Open a rexlink://, file path, or URL in nvim, tkmp, or terminal-browser floating over the window, or in a split with split = true",
 	category = "Links",
-	args = { url = "string?", session = "string?" },
+	args = { url = "string?", session = "string?", split = "boolean?" },
 	run = function(ctx, args)
 		local url = args.url
 		if not url or url == "" then
@@ -332,7 +371,7 @@ rex.action({
 				return
 			end
 		end
-		return open_link(url, args.session or ctx.session_id)
+		return open_link(url, args.session or ctx.session_id, args.split)
 	end,
 })
 
@@ -416,85 +455,4 @@ rex.action({
 	end,
 })
 
--- Links and paths on screen, nearest the cursor first.
-local function nearest_link(ctx)
-	local block = ctx.block_id
-	local text = rex.block.call(T, "format", { block_id = block, format = "text" })
-	local vt = rex.block.call(T, "format", { block_id = block, format = "vt", extra_cursor = true })
-	if not text then
-		return nil
-	end
-	local content = (vt and vt.content) or ""
-	local size = rex.block.call(T, "size", { block_id = block }) or {}
-	local screen_row = tonumber(content:match(".*\27%[(%d+);%d+H")) or (size.rows or 0)
-	local total = select(2, (vt and content or text.content):gsub("\n", "")) + 1
-	local cursor = total - (size.rows or 0) + screen_row
-	local cwd = cwd_of(block)
-
-	-- OSC 8 targets by the row they're on, so they compete on distance too.
-	local link_rows, row = {}, 1
-	for chunk in (content .. "\n"):gmatch("(.-)\n") do
-		for url in chunk:gmatch("\27%]8;[^;]*;([^\27\7]+)") do
-			link_rows[#link_rows + 1] = { url = url, row = row }
-		end
-		row = row + 1
-	end
-
-	local lines = {}
-	for l in (text.content .. "\n"):gmatch("(.-)\n") do
-		lines[#lines + 1] = l
-	end
-	local best, best_score
-	local function consider(candidate, i)
-		local d = cursor - i
-		local score = d >= 0 and d or (-d * 3)
-		if not best_score or score <= best_score then
-			best, best_score = candidate, score
-		end
-	end
-	for _, l in ipairs(link_rows) do
-		if l.url:match("^rexlink://") or l.url:match("^https?://") or l.url:match("^file://") then
-			consider(l.url, l.row)
-		end
-	end
-	for i = math.max(1, #lines - 2000), #lines do
-		for url in lines[i]:gmatch("https?://[%w%-._~:/?#%[%]@!$&'*+,;=%%]+") do
-			consider((url:gsub("[%.,;:%)%]'\"]+$", "")), i)
-		end
-		for word in lines[i]:gmatch("[%w%._%-%+~/@%%]*/[%w%._%-%+~/@%%:]+") do
-			if not word:match("^//") then
-				local w = word:gsub("[%.,;]+$", ""):gsub(":$", "")
-				local p = w
-				if p:sub(1, 2) == "~/" then
-					p = HOME .. p:sub(2)
-				elseif p:sub(1, 1) ~= "/" and cwd then
-					p = cwd .. "/" .. p:gsub("^%./", "")
-				end
-				local file = split_location(p)
-				if p:sub(1, 1) == "/" and exists(file) then
-					consider(p, i)
-				end
-			end
-		end
-	end
-	return best
-end
-
-rex.action({
-	name = "open_nearest_link",
-	title = "Open the Link Nearest the Cursor in a Popover",
-	category = "Links",
-	run = function(ctx)
-		if not ctx.block_id then
-			error("Focus a terminal first", 0)
-		end
-		local link = nearest_link(ctx)
-		if not link then
-			error("No link or path on screen", 0)
-		end
-		return open_link(link, ctx.session_id)
-	end,
-})
-
 rex.bind("cmd+shift+o", "link_popover_toggle")
-rex.bind("cmd+shift+l", "open_nearest_link")

@@ -1,4 +1,4 @@
-local binary = "/Applications/Ladybird.app/Contents/MacOS/Ladybird"
+local binary = "/opt/homebrew/bin/terminal-browser"
 local home = "https://google.com/"
 local chrome_dir = os.getenv("HOME") .. "/Library/Application Support/Google/Chrome"
 local history_limit = 500
@@ -16,7 +16,9 @@ end
 
 -- The profile Chrome last used, so the picker follows whichever one is in use.
 local function chrome_profile()
-	local sql = "select json_extract(readfile(" .. sql_string(chrome_dir .. "/Local State") .. "), '$.profile.last_used');"
+	local sql = "select json_extract(readfile("
+		.. sql_string(chrome_dir .. "/Local State")
+		.. "), '$.profile.last_used');"
 	local name = (run_sqlite(":memory:", sql) or ""):match("^[^\30]+")
 	return chrome_dir .. "/" .. (name or "Default")
 end
@@ -25,9 +27,11 @@ end
 -- opened immutable so Chrome holding the database open doesn't block the read.
 local function chrome_entries()
 	local profile = chrome_profile()
-	local history = "file:" .. (profile .. "/History"):gsub("[%% ?#]", function(char)
-		return string.format("%%%02X", char:byte())
-	end) .. "?immutable=1"
+	local history = "file:"
+		.. (profile .. "/History"):gsub("[%% ?#]", function(char)
+			return string.format("%%%02X", char:byte())
+		end)
+		.. "?immutable=1"
 	local sql = table.concat({
 		"select 'bookmark', json_extract(value, '$.name'), json_extract(value, '$.url')",
 		"from json_tree(readfile(" .. sql_string(profile .. "/Bookmarks") .. "))",
@@ -89,7 +93,7 @@ local function destination(args)
 		}
 	end
 	local choice, reason, detail = rex.ui.pick({
-		title = "Open in Ladybird",
+		title = "Open in Browser",
 		placeholder = "Filter Chrome bookmarks and history, enter a URL, or search Google",
 		items = items,
 		allow_other = true,
@@ -98,7 +102,7 @@ local function destination(args)
 		return to_url(choice.text)
 	end
 	if not choice and reason ~= "cancelled" and reason ~= "timeout" then
-		error(detail or ("Ladybird picker: " .. tostring(reason)), 0)
+		error(detail or ("Browser picker: " .. tostring(reason)), 0)
 	end
 	return choice
 end
@@ -108,16 +112,16 @@ local function browser_layout(url, label)
 		flavor = "com.superlogical.terminal.shell",
 		label = label,
 		options = {
-			command = { binary, "--headless=terminal", "--device-pixel-ratio=1", url },
+			command = { binary, "open", url },
 			shell = "none",
 		},
 	})
 end
 
 rex.action({
-	name = "open_ladybird",
-	title = "Open Ladybird…",
-	category = "Ladybird",
+	name = "open_browser",
+	title = "Open Browser…",
+	category = "Browser",
 	args = { url = "string?" },
 	run = function(_, args)
 		local url = destination(args)
@@ -134,13 +138,13 @@ rex.action({
 })
 
 rex.action({
-	name = "open_ladybird_split",
-	title = "Open Ladybird in Split…",
-	category = "Ladybird",
+	name = "open_browser_split",
+	title = "Open Browser in Split…",
+	category = "Browser",
 	args = { url = "string?" },
 	run = function(ctx, args)
 		if not ctx.block_id then
-			error("Focus a pane before opening Ladybird in a split", 0)
+			error("Focus a pane before opening the browser in a split", 0)
 		end
 		local url = destination(args)
 		if not url then
