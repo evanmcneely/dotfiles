@@ -1,5 +1,6 @@
 ---
 name: hex
+disable-model-invocation: true
 description: Read and investigate screen captures from Hex's annotation mode and legacy Scrawl, including narration, clicks and drawn marks. Use whenever the user mentions a Hex annotation or annotated recording, says "look at my scrawl", shares a `[scrawl …]` message, a `.scrawl` bundle or its contact-sheet.png, or asks to inspect, extract frames from, or send one of these captures. Hex still uses Scrawl bundles under the hood; use the verified `hex annotate` commands, not the old standalone Scrawl CLI.
 ---
 
