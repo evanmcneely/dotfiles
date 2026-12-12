@@ -292,7 +292,6 @@ return {
   -- generate github links for the current file
   {
     "linrongbin16/gitlinker.nvim",
-    enabled = false,
     lazy = "BufReadPost",
     dependencies = { "nvim-lua/plenary.nvim" },
     config = function()
