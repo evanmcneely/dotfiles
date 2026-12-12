@@ -15,6 +15,18 @@
       }
     }
   },
+  "mcp": {
+    "servers": {
+      "browse": {
+        "type": "local",
+        "command": ["/Users/evanmcneely/.local/bin/browse", "mcp"],
+        "cwd": "/Users/evanmcneely",
+        "pool": true,
+        "environment": { "OPENCODE_BROWSER_RUNTIME": "auto-update" }
+      },
+      "tldraw": { "type": "remote", "url": "https://mcp.tldraw.com/mcp" }
+    }
+  },
   "agents": {
     "general": {
       "permissions": [
@@ -23,7 +35,7 @@
     }
   },
   "experimental": {
-    "schedules": true,
+    "codemode_agents": true,
     "subagent_depth": 2
   }
 }
