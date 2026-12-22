@@ -1,0 +1,7 @@
+id = "ghostty-worktree"
+name = "Ghostty Worktree"
+version = "0.1.0"
+contract = "1.21"
+description = "Adds a session header button that opens Ghostty in the session's worktree"
+os = ["macos"]
+capabilities = ["process"]
