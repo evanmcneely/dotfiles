@@ -1,5 +1,22 @@
 local icons = require "utils.icons"
-local colors = require("tokyonight.colors").setup()
+local colors
+
+-- The palette follows 'background', so it is read again whenever the colorscheme loads.
+local function load_colors()
+  colors = require("tokyonight.colors").setup { style = vim.o.background == "light" and "day" or "night" }
+end
+load_colors()
+vim.api.nvim_create_autocmd("ColorScheme", {
+  group = vim.api.nvim_create_augroup("statusline_colors", { clear = true }),
+  callback = load_colors,
+})
+
+-- lualine calls color functions on each draw, so they always use the current palette.
+local function fg(get)
+  return function()
+    return { fg = get(colors) }
+  end
+end
 
 return {
   branch = {
@@ -15,9 +32,15 @@ return {
       removed = icons.git.removed,
     },
     diff_color = {
-      added = { fg = colors.git.add },
-      modified = { fg = colors.git.change },
-      removed = { fg = colors.git.delete },
+      added = fg(function(c)
+        return c.git.add
+      end),
+      modified = fg(function(c)
+        return c.git.change
+      end),
+      removed = fg(function(c)
+        return c.git.delete
+      end),
     },
     source = function()
       local gitsigns = vim.b.gitsigns_status_dict
@@ -47,10 +70,18 @@ return {
       hint = icons.diagnostics.Information,
     },
     diagnostic_color = {
-      error = colors.red,
-      warn = colors.yellow,
-      hint = colors.green,
-      info = colors.blue,
+      error = fg(function(c)
+        return c.red
+      end),
+      warn = fg(function(c)
+        return c.yellow
+      end),
+      hint = fg(function(c)
+        return c.green
+      end),
+      info = fg(function(c)
+        return c.blue
+      end),
     },
   },
   noice_command = {
@@ -60,7 +91,9 @@ return {
     cond = function()
       return package.loaded["noice"] and require("noice").api.status.command.has()
     end,
-    color = { fg = colors.magenta },
+    color = fg(function(c)
+      return c.magenta
+    end),
   },
   noice_mode = {
     function()
@@ -69,7 +102,9 @@ return {
     cond = function()
       return package.loaded["noice"] and require("noice").api.status.mode.has()
     end,
-    color = { fg = colors.orange },
+    color = fg(function(c)
+      return c.orange
+    end),
   },
   shift_width = {
     function()

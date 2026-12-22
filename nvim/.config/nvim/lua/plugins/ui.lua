@@ -4,10 +4,15 @@ return {
     lazy = false,
     priority = 1000,
     opts = {
-      style = "day",
+      style = "night",
     },
-    config = function()
-      vim.cmd [[colorscheme tokyonight-night]]
+    config = function(_, opts)
+      local tokyonight = require "tokyonight"
+      tokyonight.setup(opts)
+      -- Neovim sets 'background' from the terminal and reloads the colorscheme when
+      -- it changes. Without this, starting light and going dark would load "moon".
+      tokyonight.styles.dark = opts.style
+      vim.cmd.colorscheme "tokyonight"
     end,
   },
 
